@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PiggyForge - Maintenance</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0a120c;
+      color: #e4f0e8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      text-align: center;
+      padding: 24px;
+      overflow: hidden;
+    }
+    canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; }
+    .container { max-width: 520px; position: relative; z-index: 1; }
+    .logo { width: 220px; height: 220px; margin: 0 auto 16px; }
+    h1 { font-size: 24px; margin-bottom: 8px; color: #eab308; }
+    .subtitle { font-size: 16px; color: #7da688; line-height: 1.6; margin-bottom: 32px; }
+    .quote-box {
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .quote {
+      font-size: 17px;
+      font-style: italic;
+      color: #e4f0e8;
+      line-height: 1.6;
+      opacity: 1;
+      transition: opacity 0.6s ease;
+    }
+    .quote.fade-out { opacity: 0; }
+    .quote-author {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #eab308;
+      opacity: 1;
+      transition: opacity 0.6s ease;
+    }
+    .quote-author.fade-out { opacity: 0; }
+  </style>
+</head>
+<body>
+  <canvas id="bg"></canvas>
+  <div class="container">
+    <img src="/maintenance-logo.png" alt="PiggyForge" class="logo">
+    <h1>We'll be right back</h1>
+    <p class="subtitle">PiggyForge is currently undergoing maintenance. Hang tight — we're coming back shortly.</p>
+    <div class="quote-box">
+      <div class="quote" id="quote"></div>
+      <div class="quote-author" id="author"></div>
+    </div>
+  </div>
+  <script>
+    // ── Quotes ──────────────────────────────────────────────────
+    var quotes = [
+      ["The stock market is a device for transferring money from the impatient to the patient.", "Warren Buffett"],
+      ["In investing, what is comfortable is rarely profitable.", "Robert Arnott"],
+      ["The four most dangerous words in investing: 'This time it's different.'", "Sir John Templeton"],
+      ["Risk comes from not knowing what you're doing.", "Warren Buffett"],
+      ["Price is what you pay. Value is what you get.", "Warren Buffett"],
+      ["The market can stay irrational longer than you can stay solvent.", "John Maynard Keynes"],
+      ["Compound interest is the eighth wonder of the world.", "Albert Einstein"],
+      ["Bull markets are born on pessimism, grown on skepticism, mature on optimism, and die on euphoria.", "Sir John Templeton"],
+      ["It's not whether you're right or wrong, but how much money you make when you're right.", "George Soros"],
+      ["Wide diversification is only required when investors do not understand what they are doing.", "Warren Buffett"],
+      ["Not all those who wander are lost.", "J.R.R. Tolkien"],
+      ["A mind needs books as a sword needs a whetstone, if it is to keep its edge.", "George R.R. Martin"],
+      ["The only thing we have to fear is fear itself — and dragons.", "Ancient Proverb"],
+      ["Do not meddle in the affairs of wizards, for they are subtle and quick to anger.", "J.R.R. Tolkien"],
+      ["A wizard is never late. He arrives precisely when he means to.", "Gandalf"],
+      ["All we have to decide is what to do with the time that is given us.", "Gandalf"],
+      ["Words are, in my not-so-humble opinion, our most inexhaustible source of magic.", "Albus Dumbledore"],
+      ["Courage is found in unlikely places.", "J.R.R. Tolkien"],
+      ["Never laugh at live dragons.", "J.R.R. Tolkien"],
+      ["The man who passes the sentence should swing the sword.", "Ned Stark"],
+      ["A Lannister always pays his debts — and never overleverages.", "PiggyForge Proverb"],
+      ["One does not simply walk into a bear market.", "Boromir, Portfolio Manager"],
+      ["You shall not pass… on compound interest.", "Gandalf the Financially Wise"],
+      ["The Dark Lord diversified into seven Horcruxes. That's asset allocation.", "PiggyForge Proverb"],
+      ["With great leverage comes great margin calls.", "The Spider's Financial Almanac"],
+      ["Fly, you fools — the Fed just raised rates.", "Gandalf at the Bridge of Margin"],
+      ["In the Game of Portfolios, you win or you get liquidated.", "Cersei, Hedge Fund Manager"],
+      ["Even the smallest portfolio can change the course of the future.", "Galadriel, Angel Investor"],
+      ["There is no curse in Elvish, Entish, or the tongues of Men for a -99% drawdown.", "Treebeard, Long-Term Holder"],
+      ["I am no man — I am a contrarian investor.", "Éowyn, Beating the Market"],
+      ["Smaug didn't hoard gold for the yield. He hoarded it for the vibes.", "PiggyForge Proverb"],
+      ["The Iron Bank will have its returns, one way or another.", "Tycho Nestoris, Fund Manager"],
+      ["Keep it secret, keep it safe — especially your seed phrase.", "Gandalf on Cold Storage"],
+      ["What do we say to selling at the bottom? Not today.", "Syrio Forel, Day Trader"],
+      ["Three rings for the index funds, seven for the ETFs, nine for the options traders doomed to expire.", "PiggyForge Proverb"],
+    ];
+
+    function shuffle(a) {
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+    shuffle(quotes);
+    var qIdx = 0;
+    var quoteEl = document.getElementById('quote');
+    var authorEl = document.getElementById('author');
+
+    function showQuote() {
+      quoteEl.className = 'quote';
+      authorEl.className = 'quote-author';
+      quoteEl.textContent = '\u201c' + quotes[qIdx][0] + '\u201d';
+      authorEl.textContent = '\u2014 ' + quotes[qIdx][1];
+    }
+    function nextQuote() {
+      quoteEl.className = 'quote fade-out';
+      authorEl.className = 'quote-author fade-out';
+      setTimeout(function() { qIdx = (qIdx + 1) % quotes.length; showQuote(); }, 600);
+    }
+    showQuote();
+    setInterval(nextQuote, 5000);
+
+    // ── Canvas animation ────────────────────────────────────────
+    var canvas = document.getElementById('bg');
+    var ctx = canvas.getContext('2d');
+    var W, H, time = 0;
+    var mouseX = -1000, mouseY = -1000;
+
+    var COIN_COLORS = {
+      gold:   { face: '#fbbf24', edge: '#d97706', shine: '#fef3c7', glow: 'rgba(251,191,36,' },
+      silver: { face: '#94a3b8', edge: '#64748b', shine: '#e2e8f0', glow: 'rgba(148,163,184,' },
+    };
+
+    // Single chaseable coin
+    var coin = {
+      x: 0, y: 0, vx: 0.8, vy: 0.5,
+      size: 22, rotation: 0, rotationSpeed: 0.025,
+      shimmerPhase: 0, shimmerSpeed: 0.025,
+      opacity: 0.85, type: 'gold', sparkleTimer: 40,
+      fleeing: false, fleeVx: 0, fleeVy: 0,
+    };
+
+    var sparkles = [];
+    var mistBlobs = [];
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      coin.x = W / 2; coin.y = H / 2;
+      // Rebuild mist for new size
+      mistBlobs = [];
+      var count = Math.min(18, Math.floor((W * H) / 60000));
+      for (var i = 0; i < count; i++) {
+        mistBlobs.push({
+          x: Math.random() * W, y: Math.random() * H,
+          vx: (Math.random() - 0.5) * 0.15, vy: (Math.random() - 0.5) * 0.1,
+          radius: Math.random() * 120 + 80,
+          phase: Math.random() * Math.PI * 2,
+          speed: Math.random() * 0.008 + 0.003,
+          baseOpacity: Math.random() * 0.035 + 0.015,
+        });
+      }
+    }
+    resize();
+
+    // ── Mist ────────────────────────────────────────────────────
+    function drawMist() {
+      for (var i = 0; i < mistBlobs.length; i++) {
+        var b = mistBlobs[i];
+        b.x += b.vx + Math.sin(time * b.speed + b.phase) * 0.3;
+        b.y += b.vy + Math.cos(time * b.speed * 0.7 + b.phase) * 0.2;
+        if (b.x < -b.radius) b.x = W + b.radius;
+        if (b.x > W + b.radius) b.x = -b.radius;
+        if (b.y < -b.radius) b.y = H + b.radius;
+        if (b.y > H + b.radius) b.y = -b.radius;
+
+        var breathe = Math.sin(time * b.speed * 1.5 + b.phase) * 0.15 + 1;
+        var r = b.radius * breathe;
+        var dx = b.x - mouseX, dy = b.y - mouseY;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        var proximity = dist < 300 + r ? Math.max(0, 1 - dist / (300 + r)) : 0;
+        var alpha = b.baseOpacity + Math.sin(time * b.speed + b.phase) * 0.01;
+
+        var grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, r);
+        grad.addColorStop(0, 'rgba(34,197,94,' + (alpha + proximity * 0.08) + ')');
+        grad.addColorStop(0.4, 'rgba(22,163,74,' + (alpha * 0.6 + proximity * 0.05) + ')');
+        grad.addColorStop(1, 'rgba(34,197,94,0)');
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+    }
+
+    // ── Coin drawing ────────────────────────────────────────────
+    function drawCoin(c, cursorBoost) {
+      var colors = COIN_COLORS[c.type];
+      var shimmer = Math.sin(time * c.shimmerSpeed + c.shimmerPhase);
+      var alpha = Math.min(1, c.opacity + cursorBoost * 0.4);
+      var sz = c.size;
+
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.rotation);
+      var scaleX = Math.abs(Math.cos(time * 0.008 + c.shimmerPhase)) * 0.4 + 0.6;
+      ctx.scale(scaleX, 1);
+
+      // Outer glow
+      var glowSize = sz * (1.8 + cursorBoost * 1.5);
+      var glow = ctx.createRadialGradient(0, 0, sz * 0.3, 0, 0, glowSize);
+      glow.addColorStop(0, colors.glow + (alpha * 0.3) + ')');
+      glow.addColorStop(0.5, colors.glow + (alpha * 0.1) + ')');
+      glow.addColorStop(1, colors.glow + '0)');
+      ctx.beginPath();
+      ctx.arc(0, 0, glowSize, 0, Math.PI * 2);
+      ctx.fillStyle = glow;
+      ctx.fill();
+
+      // Neon rim when cursor near
+      if (cursorBoost > 0.1) {
+        ctx.beginPath();
+        ctx.arc(0, 0, sz * 1.1, 0, Math.PI * 2);
+        ctx.strokeStyle = colors.glow + (cursorBoost * 0.6) + ')';
+        ctx.lineWidth = 1 + cursorBoost * 2;
+        ctx.shadowColor = colors.face;
+        ctx.shadowBlur = 10 + cursorBoost * 20;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // Edge
+      ctx.beginPath();
+      ctx.arc(0, 0, sz, 0, Math.PI * 2);
+      ctx.fillStyle = colors.edge;
+      ctx.globalAlpha = alpha;
+      ctx.fill();
+
+      // Face
+      ctx.beginPath();
+      ctx.arc(0, 0, sz * 0.88, 0, Math.PI * 2);
+      ctx.fillStyle = colors.face;
+      ctx.fill();
+
+      // Inner ring
+      ctx.beginPath();
+      ctx.arc(0, 0, sz * 0.7, 0, Math.PI * 2);
+      ctx.strokeStyle = colors.edge;
+      ctx.lineWidth = 0.8;
+      ctx.globalAlpha = alpha * 0.5;
+      ctx.stroke();
+
+      // Dollar sign
+      ctx.globalAlpha = alpha * 0.6;
+      ctx.fillStyle = colors.edge;
+      ctx.font = 'bold ' + (sz * 0.7) + 'px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('$', 0, 1);
+
+      // Shimmer highlight
+      var sx = shimmer * sz * 0.4, sy = -sz * 0.2;
+      var sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, sz * 0.6);
+      sg.addColorStop(0, 'rgba(255,255,255,' + ((0.3 + shimmer * 0.15) * alpha) + ')');
+      sg.addColorStop(0.5, 'rgba(255,255,255,' + (0.05 * alpha) + ')');
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(0, 0, sz * 0.88, 0, Math.PI * 2);
+      ctx.fillStyle = sg;
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // ── Sparkles ────────────────────────────────────────────────
+    function addSparkle(x, y, color) {
+      for (var i = 0; i < 3; i++) {
+        sparkles.push({
+          x: x, y: y,
+          vx: (Math.random() - 0.5) * 2,
+          vy: (Math.random() - 0.5) * 2,
+          life: 1, maxLife: 30 + Math.random() * 20,
+          size: Math.random() * 2.5 + 1,
+          color: color,
+        });
+      }
+    }
+
+    function drawSparkle(s) {
+      var alpha = s.life > 0.5 ? 1 : s.life * 2;
+      var sz = s.size * (s.life > 0.7 ? (1 - s.life) / 0.3 + 0.5 : s.life / 0.7);
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.globalAlpha = alpha * 0.9;
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.moveTo(0, -sz * 2);
+      ctx.lineTo(sz * 0.4, -sz * 0.4);
+      ctx.lineTo(sz * 2, 0);
+      ctx.lineTo(sz * 0.4, sz * 0.4);
+      ctx.lineTo(0, sz * 2);
+      ctx.lineTo(-sz * 0.4, sz * 0.4);
+      ctx.lineTo(-sz * 2, 0);
+      ctx.lineTo(-sz * 0.4, -sz * 0.4);
+      ctx.closePath();
+      ctx.fill();
+
+      var g = ctx.createRadialGradient(0, 0, 0, 0, 0, sz * 1.5);
+      g.addColorStop(0, 'rgba(255,255,255,' + (alpha * 0.6) + ')');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.beginPath();
+      ctx.arc(0, 0, sz * 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // ── Main loop ───────────────────────────────────────────────
+    var FLEE_DIST = 120;
+    var DRIFT_SPEED = 0.8;
+
+    function animate() {
+      ctx.clearRect(0, 0, W, H);
+      time++;
+
+      // Mist
+      drawMist();
+
+      // Coin physics — flee from cursor
+      var dx = coin.x - mouseX;
+      var dy = coin.y - mouseY;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+
+      if (dist < FLEE_DIST && dist > 0) {
+        // Flee away from cursor
+        var force = (FLEE_DIST - dist) / FLEE_DIST * 3;
+        coin.vx += (dx / dist) * force;
+        coin.vy += (dy / dist) * force;
+        coin.fleeing = true;
+
+        // Burst sparkles when chased
+        if (Math.random() < 0.3) {
+          addSparkle(
+            coin.x + (Math.random() - 0.5) * coin.size,
+            coin.y + (Math.random() - 0.5) * coin.size,
+            COIN_COLORS[coin.type].shine
+          );
+        }
+      } else {
+        coin.fleeing = false;
+      }
+
+      // Gentle drift when not fleeing
+      if (!coin.fleeing) {
+        coin.vx += Math.sin(time * 0.005) * 0.02;
+        coin.vy += Math.cos(time * 0.007) * 0.015;
+
+        // Slow down toward drift speed
+        var speed = Math.sqrt(coin.vx * coin.vx + coin.vy * coin.vy);
+        if (speed > DRIFT_SPEED) {
+          coin.vx *= 0.97;
+          coin.vy *= 0.97;
+        } else if (speed < DRIFT_SPEED * 0.3) {
+          coin.vx += (Math.random() - 0.5) * 0.1;
+          coin.vy += (Math.random() - 0.5) * 0.1;
+        }
+      } else {
+        // Cap flee speed
+        var fleeSpeed = Math.sqrt(coin.vx * coin.vx + coin.vy * coin.vy);
+        if (fleeSpeed > 8) {
+          coin.vx = (coin.vx / fleeSpeed) * 8;
+          coin.vy = (coin.vy / fleeSpeed) * 8;
+        }
+        coin.vx *= 0.98;
+        coin.vy *= 0.98;
+      }
+
+      coin.x += coin.vx;
+      coin.y += coin.vy;
+      coin.rotation += coin.rotationSpeed;
+
+      // Bounce off edges
+      var margin = coin.size * 2;
+      if (coin.x < margin) { coin.x = margin; coin.vx = Math.abs(coin.vx) * 0.8; }
+      if (coin.x > W - margin) { coin.x = W - margin; coin.vx = -Math.abs(coin.vx) * 0.8; }
+      if (coin.y < margin) { coin.y = margin; coin.vy = Math.abs(coin.vy) * 0.8; }
+      if (coin.y > H - margin) { coin.y = H - margin; coin.vy = -Math.abs(coin.vy) * 0.8; }
+
+      var cursorBoost = dist < 250 ? (1 - dist / 250) : 0;
+      drawCoin(coin, cursorBoost);
+
+      // Ambient sparkles
+      coin.sparkleTimer--;
+      if (coin.sparkleTimer <= 0) {
+        coin.sparkleTimer = (coin.fleeing ? 8 : 60) + Math.random() * 40;
+        addSparkle(
+          coin.x + (Math.random() - 0.5) * coin.size,
+          coin.y + (Math.random() - 0.5) * coin.size,
+          COIN_COLORS[coin.type].shine
+        );
+      }
+
+      // Update sparkles
+      var alive = [];
+      for (var i = 0; i < sparkles.length; i++) {
+        var s = sparkles[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vy -= 0.01;
+        s.life -= 1 / s.maxLife;
+        if (s.life > 0) {
+          drawSparkle(s);
+          alive.push(s);
+        }
+      }
+      sparkles = alive;
+
+      requestAnimationFrame(animate);
+    }
+
+    document.addEventListener('mousemove', function(e) {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+    });
+    document.addEventListener('mouseleave', function() {
+      mouseX = -1000;
+      mouseY = -1000;
+    });
+    window.addEventListener('resize', resize);
+
+    coin.x = W * 0.3 + Math.random() * W * 0.4;
+    coin.y = H * 0.3 + Math.random() * H * 0.4;
+    requestAnimationFrame(animate);
+
+    // ── Health check — redirect home when site is back ──────────
+    // Poll /api/feed and verify we get real JSON back (not the maintenance
+    // page HTML served via error_page). Only redirect when the API is truly up.
+    setInterval(function() {
+      fetch('/api/feed?limit=1', { method: 'GET' }).then(function(res) {
+        if (!res.ok) return;
+        var ct = res.headers.get('content-type') || '';
+        if (ct.indexOf('application/json') !== -1) {
+          window.location.href = '/';
+        }
+      }).catch(function() {});
+    }, 10000);
+  </script>
+</body>
+</html>
