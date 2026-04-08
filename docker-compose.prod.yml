@@ -1,15 +1,8 @@
+# Production overrides — no dev volumes, no frontend container, SSL enabled
 services:
   app:
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     volumes: []
-    restart: unless-stopped
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile.prod
-    volumes:
-      - frontend_dist:/usr/share/nginx/html
     restart: unless-stopped
 
   worker:
@@ -22,12 +15,8 @@ services:
       - certbot_www:/var/www/certbot:ro
       - certbot_certs:/etc/letsencrypt:ro
       - og_cards:/og_cards_root:ro
-      - frontend_dist:/usr/share/nginx/frontend:ro
+      - ./maintenance.html:/usr/share/nginx/maintenance.html:ro
     ports:
       - "443:443"
     depends_on:
       - app
-      - frontend
-
-volumes:
-  frontend_dist:

@@ -1,12 +1,12 @@
 #!/bin/bash
-# SSL setup for piggyforge.duckdns.org
+# SSL setup for api.pforge.org (API subdomain)
 # Usage:
 #   ./init-ssl.sh          # Production: Let's Encrypt cert (run on GCP VM)
 #   ./init-ssl.sh --local   # Local testing: self-signed cert
 set -e
 
-DOMAIN="pforge.org"
-EMAIL="admin@$DOMAIN"
+DOMAIN="api.pforge.org"
+EMAIL="admin@pforge.org"
 # Derive the volume name from the docker compose project name
 PROJECT_NAME=$(docker compose config --format json 2>/dev/null | python3 -c "import sys,json; print(json.load(sys.stdin).get('name',''))" 2>/dev/null || echo "")
 if [ -z "$PROJECT_NAME" ]; then
@@ -47,7 +47,7 @@ else
         --email "$EMAIL"
     echo "==> Certificate obtained! Starting full stack (production mode)..."
     docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-    echo "==> Done! Site should be live at https://$DOMAIN"
+    echo "==> Done! API should be live at https://$DOMAIN"
     echo ""
     echo "To auto-renew certs, add this cron job:"
     echo "0 3 1 * * cd $(pwd) && docker compose -f docker-compose.yml -f docker-compose.prod.yml stop nginx && docker run --rm -p 80:80 -v $CERT_VOLUME:/etc/letsencrypt certbot/certbot renew && docker compose -f docker-compose.yml -f docker-compose.prod.yml start nginx"

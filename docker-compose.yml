@@ -30,17 +30,6 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  frontend:
-    build: ../piggy-forge-frontend
-    ports:
-      - "3000:3000"
-    volumes:
-      - ../piggy-forge-frontend:/app
-      - /app/node_modules
-    depends_on:
-      - app
-    restart: unless-stopped
-
   worker:
     build: ../piggy-forge-backend
     env_file: .env
@@ -68,7 +57,7 @@ services:
       - ./nginx.dev.conf:/etc/nginx/conf.d/default.conf:ro
       - og_cards:/og_cards_root:ro
       - ./maintenance.html:/usr/share/nginx/maintenance.html:ro
-      - ../piggy-forge-frontend/src/assets/logo.png:/usr/share/nginx/logo.png:ro
+      - ./maintenance.html:/usr/share/nginx/maintenance-logo.png:ro
     ports:
       - "80:80"
     restart: unless-stopped
